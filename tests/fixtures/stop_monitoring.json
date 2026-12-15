@@ -1,0 +1,18 @@
+{"Siri": {"ServiceDelivery": {"StopMonitoringDelivery": [{"MonitoredStopVisit": [
+  {"RecordedAtTime": "2026-12-15T17:00:05Z",
+   "MonitoredVehicleJourney": {
+     "LineRef": {"value": "STIF:Line::C01743:"},
+     "DirectionName": [{"value": "Saint-Rémy-lès-Chevreuse"}],
+     "FramedVehicleJourneyRef": {"DatedVehicleJourneyRef": "TRAIN:001"},
+     "MonitoredCall": {"StopPointName": [{"value": "La Croix de Berny"}],
+       "AimedArrivalTime": "2026-12-15T17:04:00Z", "ExpectedArrivalTime": "2026-12-15T17:06:30Z"}}},
+  {"RecordedAtTime": "2026-12-15T17:00:05Z",
+   "MonitoredVehicleJourney": {
+     "LineRef": {"value": "STIF:Line::C01743:"},
+     "DirectionName": [{"value": "Massy-Palaiseau"}],
+     "FramedVehicleJourneyRef": {"DatedVehicleJourneyRef": "TRAIN:002"},
+     "MonitoredCall": {"StopPointName": [{"value": "La Croix de Berny"}],
+       "AimedDepartureTime": "2026-12-15T17:09:00Z", "ExpectedDepartureTime": "2026-12-15T17:08:30Z"}}},
+  {"RecordedAtTime": "2026-12-15T17:00:05Z",
+   "MonitoredVehicleJourney": {"MonitoredCall": {"StopPointName": [{"value": "Sans horaire"}]}}}
+]}]}}}
