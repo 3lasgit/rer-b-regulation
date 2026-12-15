@@ -1,0 +1,25 @@
+{
+  "source": "jeu de secours",
+  "params": {
+    "objective": "regression",
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "n_estimators": 400,
+    "min_child_samples": 20,
+    "verbose": -1
+  },
+  "test": {
+    "LightGBM": {
+      "MAE (s)": 15.3,
+      "RMSE (s)": 30.5,
+      "R²": 0.951,
+      "Erreurs > 60 s (%)": 2.9
+    },
+    "Naïf (retard amont)": {
+      "MAE (s)": 20.9,
+      "RMSE (s)": 37.0,
+      "R²": 0.928,
+      "Erreurs > 60 s (%)": 4.8
+    }
+  }
+}
