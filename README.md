@@ -78,31 +78,67 @@ Résultats sur le jeu de secours (semaine de test) :
 
 ## 3. Régulation par retenue en gare (`src/rerb/regulation/`)
 
-Pour $n$ trains consécutifs attendus à une gare de régulation aux instants prévus $a_i$
-(horaire théorique + retard prévu), on choisit une retenue $h_i = p\,k_i$ par pas $p = 30$ s.
-Le départ régulé vaut $d_i = a_i + s + h_i$ ($s$ : temps d'arrêt).
+On considère $n$ trains consécutifs, numérotés $i = 0, \dots, n-1$ dans leur ordre d'arrivée
+à une gare de régulation. Pour chacun, le modèle décide combien de temps le retenir à quai
+pour que les départs soient le plus régulièrement espacés possible.
 
-$$
-\min_{k,\,e}\ \sum_{i=1}^{n-1} e_i \;+\; w \sum_{i=0}^{n-1} h_i
-$$
+### Notations
 
-sous les contraintes
+| Symbole | Signification | Nature |
+|---|---|---|
+| $n$ | nombre de trains pris en compte | donnée |
+| $a_i$ | instant d'arrivée prévu du train $i$ (horaire théorique + retard prévu par LightGBM) | donnée |
+| $s$ | temps d'arrêt normal en gare (30 s) | donnée |
+| $p$ | pas de retenue (30 s) : on retient par tranches de 30 s | paramètre |
+| $H_{\max}$ | retenue maximale autorisée pour un train | paramètre |
+| $H_{\min}$ | intervalle minimal de sécurité entre deux départs | paramètre |
+| $H_{\text{cible}}$ | intervalle visé entre deux départs | paramètre |
+| $w$ | poids de la pénalité sur les retenues (0,1 par seconde) | paramètre |
+| $k_i$ | nombre de pas de retenue du train $i$ (entier positif ou nul) | variable de décision |
+| $h_i = p \cdot k_i$ | retenue du train $i$, en secondes | déduite de $k_i$ |
+| $d_i = a_i + s + h_i$ | départ régulé du train $i$ | déduite de $k_i$ |
+| $e_i$ | écart entre l'intervalle $d_i - d_{i-1}$ et la cible (en valeur absolue) | variable auxiliaire |
 
-$$
+### Formulation
+
+Objectif : minimiser la somme des écarts à l'intervalle cible, plus une petite pénalité
+sur les retenues pour ne pas retenir les trains inutilement.
+
+```math
+\min_{k,\ e} \quad \sum_{i=1}^{n-1} e_i \;+\; w \sum_{i=0}^{n-1} h_i
+```
+
+Sous les contraintes :
+
+```math
 \begin{aligned}
-& 0 \le h_i \le H_{\max} && \text{(C1) retenue maximale par train} \\
-& d_i - d_{i-1} \ge H_{\min} && \text{(C2) intervalle minimal de sécurité} \\
-& e_i \ge (d_i - d_{i-1}) - H_{\text{cible}}, \quad e_i \ge H_{\text{cible}} - (d_i - d_{i-1}) && \text{(linéarisation de } |\cdot|) \\
-& k_i \in \mathbb{N}
+& 0 \le h_i \le H_{\max} && \forall i && \text{(C1) retenue maximale par train} \\
+& d_i - d_{i-1} \ge H_{\min} && \forall i \ge 1 && \text{(C2) intervalle minimal de sécurité} \\
+& e_i \ge (d_i - d_{i-1}) - H_{\text{cible}} && \forall i \ge 1 && \\
+& e_i \ge H_{\text{cible}} - (d_i - d_{i-1}) && \forall i \ge 1 && \\
+& k_i \in \mathbb{N} && \forall i &&
 \end{aligned}
-$$
+```
 
-Le modèle renvoie le statut (optimal, infaisable si les contraintes sont incompatibles),
+Les deux contraintes sur $e_i$ remplacent la valeur absolue $|d_i - d_{i-1} - H_{\text{cible}}|$,
+qui n'est pas linéaire : comme on minimise $e_i$, il vaut exactement cet écart à l'optimum.
+Les $k_i$ étant entiers, c'est un programme linéaire en nombres entiers, résolu avec Gurobi.
+
+Le modèle renvoie le statut (optimal, ou infaisable si les contraintes sont incompatibles),
 les retenues par train, et des indicateurs avant / après : écart-type des intervalles,
-intervalle minimal, attente moyenne d'un voyageur $\sum g^2 / (2 \sum g)$, temps de résolution.
+intervalle minimal, temps de résolution, et attente moyenne d'un voyageur arrivant au hasard
+sur le quai, égale à $\sum g^2 / (2 \sum g)$ où $g$ parcourt les intervalles entre départs
+consécutifs.
 
 Exemple en pointe (10 trains, Bourg-la-Reine) : écart-type des intervalles de 51 s à 10 s,
 résolution en quelques dizaines de millisecondes.
+
+### Limites de cette première version
+
+- l'intervalle entre le train qui précède la fenêtre et le train $0$ n'est pas contraint ;
+- le temps d'arrêt $s$ est identique pour tous les trains, il s'annule donc dans les intervalles ;
+- l'effet d'une retenue sur les gares suivantes et l'ordre des trains (pas de dépassement)
+  sont supposés, pas modélisés.
 
 Licence Gurobi : le paquet `gurobipy` installé par uv inclut une licence restreinte en taille,
 suffisante pour ce modèle ; une licence complète n'est utile que pour de grandes instances.
